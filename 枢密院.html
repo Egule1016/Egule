@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>枢密院 · 人际等级裁决系统</title>
+    <style>
+        :root {
+            --bg: #f5f7fa;
+            --panel: #ffffff;
+            --card: #f9fafc;
+            --border: #dce3ec;
+            --text: #1e293b;
+            --text-secondary: #64748b;
+            --gold: #b48c3c;
+            --gold-dark: #8a6a2f;
+            --red: #c0392b;
+            --blue: #3d6a99;
+            --green: #2e7d5d;
+            --shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+            --radius: 6px;
+            --font-size-base: 14px;
+        }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', 'Segoe UI', 'PingFang SC', '宋体', 'SimSun', sans-serif;
+            font-size: var(--font-size-base);
+        }
+        body {
+            background: #eef1f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 16px;
+        }
+        #bootOverlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #0f141a;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            transition: opacity 0.6s ease, visibility 0.6s ease;
+            opacity: 1;
+            visibility: visible;
+        }
+        #bootOverlay.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+        .boot-logo {
+            font-size: 2.8rem;
+            color: #c9a962;
+            font-weight: 700;
+            letter-spacing: 8px;
+            margin-bottom: 20px;
+            animation: pulseGlow 1.2s infinite alternate;
+        }
+        .boot-sub {
+            color: #8a94a3;
+            font-size: 0.9rem;
+            letter-spacing: 3px;
+            margin-bottom: 30px;
+        }
+        .boot-bar {
+            width: 200px;
+            height: 4px;
+            background: #1e2630;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .boot-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #b48c3c, #d4af6a);
+            border-radius: 10px;
+            animation: fillBar 2.8s ease forwards;
+        }
+        @keyframes fillBar {
+            0% { width: 0%; }
+            50% { width: 50%; }
+            85% { width: 85%; }
+            100% { width: 100%; }
+        }
+        @keyframes pulseGlow {
+            0% { text-shadow: 0 0 8px rgba(201, 169, 98, 0.4); }
+            100% { text-shadow: 0 0 18px rgba(201, 169, 98, 0.9); }
+        }
+        .app-shell {
+            width: 100%;
+            max-width: 1100px;
+            background: var(--panel);
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border: 1px solid var(--border);
+            height: 90vh;
+        }
+        .main-content {
+            flex: 1;
+            padding: 20px 22px;
+            overflow-y: auto;
+            background: var(--bg);
+        }
+        .page {
+            display: none;
+        }
+        .page.active {
+            display: block;
+        }
+        h2 {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: var(--text);
+            letter-spacing: 1px;
+            margin-bottom: 16px;
+            border-bottom: 2px solid #d0d8e2;
+            padding-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .bottom-nav {
+            display: flex;
+            justify-content: space-around;
+            background: #ffffff;
+            border-top: 1px solid #e2e8f0;
+            padding: 10px 16px;
+            box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.02);
+        }
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+            color: #7b8a9e;
+            font-size: 0.7rem;
+            cursor: pointer;
+            padding: 6px 12px;
+            border-radius: 8px;
+            transition: 0.15s;
+            letter-spacing: 0.5px;
+            font-weight: 500;
+        }
+        .nav-item.active {
+            color: #1e293b;
+            background: #eef2f6;
+            font-weight: 600;
+        }
+        .nav-item i {
+            font-style: normal;
+            font-size: 1.3rem;
+        }
+        button {
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            color: #1e293b;
+            padding: 7px 14px;
+            border-radius: 6px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: 0.15s;
+            font-size: 0.8rem;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+        }
+        button:hover {
+            background: #f1f5f9;
+            border-color: #94a3b8;
+        }
+        .btn-gold {
+            background: #b48c3c;
+            border-color: #c9a962;
+            color: white;
+            font-weight: 600;
+        }
+        .btn-gold:hover {
+            background: #9a7530;
+        }
+        .btn-red {
+            background: #ffffff;
+            border-color: #d4a0a0;
+            color: #b32d2d;
+        }
+        .btn-red:hover {
+            background: #fdf2f2;
+            border-color: #c0392b;
+        }
+        .btn-green {
+            background: #2e7d5d;
+            border-color: #3d9b7d;
+            color: white;
+            font-weight: 600;
+        }
+        .btn-green:hover {
+            background: #236149;
+        }
+        .input-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+            background: #ffffff;
+            padding: 14px;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.02);
+        }
+        input,
+        select,
+        textarea {
+            background: #ffffff;
+            border: 1px solid #d1d9e6;
+            color: #1e293b;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            outline: none;
+            min-width: 110px;
+            transition: 0.15s;
+        }
+        input:focus,
+        select:focus,
+        textarea:focus {
+            border-color: #b48c3c;
+            box-shadow: 0 0 0 2px rgba(180, 140, 60, 0.15);
+        }
+        textarea {
+            min-width: 180px;
+            flex: 1;
+            border-radius: 6px;
+        }
+        .pyramid-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            padding: 10px 0;
+        }
+        .pyramid-level {
+            background: #ffffff;
+            border: 1px solid #dce3ec;
+            border-radius: 30px;
+            padding: 8px 20px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            min-width: 300px;
+            justify-content: center;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+        }
+        .pyramid-rank {
+            font-weight: 600;
+            color: #8a6a2f;
+            letter-spacing: 1px;
+            min-width: 75px;
+            text-align: right;
+            font-size: 0.85rem;
+        }
+        .pyramid-names {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .pyramid-name {
+            background: #f1f5f9;
+            border: 1px solid #d8e0e9;
+            padding: 3px 12px;
+            border-radius: 20px;
+            color: #334155;
+            font-size: 0.85rem;
+        }
+        .friend-row,
+        .review-row {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 10px 16px;
+            margin: 6px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
+        }
+        .status-badge {
+            background: #e8f0eb;
+            color: #1e5a3c;
+            padding: 3px 14px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        .doc-sim {
+            background: #fdfcf9;
+            color: #1a1a1a;
+            padding: 28px 32px;
+            border-radius: 4px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+            margin: 16px 0;
+            font-family: 'Times New Roman', '宋体', '仿宋', serif;
+            position: relative;
+            aspect-ratio: 210/297;
+            max-width: 680px;
+            margin-left: auto;
+            margin-right: auto;
+            overflow-y: auto;
+            border: 1px solid #d6cfc0;
+        }
+        .doc-red {
+            text-align: center;
+            color: #b02c2c;
+            font-weight: bold;
+            font-size: 1.3rem;
+            border-bottom: 2px solid #b02c2c;
+            letter-spacing: 4px;
+            padding-bottom: 8px;
+            font-family: '宋体', 'SimSun', serif;
+        }
+        .doc-meta {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.7rem;
+            margin: 10px 0;
+            border-bottom: 1px dashed #a68f74;
+            padding-bottom: 6px;
+            color: #6b5d4f;
+            font-family: '仿宋', 'FangSong', serif;
+        }
+        .doc-body {
+            font-size: 0.8rem;
+            line-height: 1.9;
+            white-space: pre-wrap;
+            font-family: '仿宋', 'FangSong', serif;
+            color: #2b2b2b;
+        }
+        .stamp-long {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            background: #a52a2a;
+            color: white;
+            padding: 5px 18px;
+            border: 2px double white;
+            letter-spacing: 4px;
+            font-weight: bold;
+            font-size: 0.85rem;
+            transform: rotate(-4deg);
+            box-shadow: 0 0 0 1.5px #7a1d1d;
+            border-radius: 2px;
+        }
+        .stamp-reject {
+            background: #5a626e;
+            box-shadow: 0 0 0 1.5px #3a4048;
+        }
+        .stamp-cancel {
+            background: #2e5578;
+            box-shadow: 0 0 0 1.5px #1b354a;
+        }
+        .stamp-green {
+            background: #2c5e43;
+            box-shadow: 0 0 0 1.5px #1a3d2c;
+        }
+        .small-note {
+            color: #8896a8;
+            font-size: 0.75rem;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #ffffff;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid #e2e8f0;
+        }
+        th {
+            background: #f1f5f9;
+            color: #1e293b;
+            padding: 10px 12px;
+            text-align: left;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+        td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #eef2f6;
+            color: #334155;
+            font-size: 0.85rem;
+        }
+        .court-entry {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .court-btn {
+            padding: 9px 16px;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .doc-list-item {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 12px 16px;
+            margin: 6px 0;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: 0.15s;
+        }
+        .doc-list-item:hover {
+            background: #f8fafc;
+            border-color: #cbd5e1;
+        }
+        .doc-list-title {
+            font-weight: 600;
+            color: #1e293b;
+        }
+        .doc-detail-back {
+            margin-bottom: 12px;
+        }
+        .data-tools {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8fafc;
+            border-radius: 8px;
+            border: 1px dashed #cbd5e1;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        @media (max-width: 600px) {
+            .app-shell { height: 95vh; }
+            .input-group { flex-direction: column; align-items: stretch; }
+        }
+    </style>
+</head>
+<body>
+    <div id="bootOverlay">
+        <div class="boot-logo">枢密院</div>
+        <div class="boot-sub">人际等级裁决系统</div>
+        <div class="boot-bar"><div class="boot-bar-fill"></div></div>
+    </div>
+    <div class="app-shell">
+        <div class="main-content" id="mainContent">
+            <div id="page-pyramid" class="page active">
+                <h2>🔺 等级金字塔</h2>
+                <div class="pyramid-container" id="pyramidContainer"></div>
+            </div>
+            <div id="page-friends" class="page">
+                <h2>📇 新建户籍</h2>
+                <div class="input-group">
+                    <input type="text" id="newName" placeholder="姓名">
+                    <select id="newRank">
+                        <option>I级甲等</option><option>I级乙等</option><option>II级甲等</option><option>II级乙等</option>
+                        <option>III级甲等</option><option>III级乙等</option><option>III级丙等</option>
+                        <option>IV级甲等</option><option>IV级乙等</option><option>IV级丙等</option><option>IV级丁等</option>
+                    </select>
+                    <button class="btn-gold" id="addFriendBtn">➕ 新建</button>
+                </div>
+                <div id="friendListSimple"></div>
+            </div>
+            <div id="page-court" class="page">
+                <h2>⚖️ 裁决法庭</h2>
+                <div class="court-entry">
+                    <button class="btn-gold court-btn" id="entryMid">中院 · 普通裁决</button>
+                    <button class="btn-red court-btn" id="entryHigh">高院 · 严重裁决</button>
+                </div>
+                <div id="courtPanelArea"></div>
+            </div>
+            <div id="page-review" class="page">
+                <h2>🔍 审核中心</h2>
+                <div id="reviewList"></div>
+            </div>
+            <div id="page-registry" class="page">
+                <h2>📋 户籍档案</h2>
+                <table>
+                    <thead><tr><th>ID</th><th>姓名</th><th>等级</th><th>状态</th></tr></thead>
+                    <tbody id="registryBody"></tbody>
+                </table>
+            </div>
+            <div id="page-docs" class="page">
+                <h2>📄 红头文件</h2>
+                <div class="input-group">
+                    <input type="text" id="docSearchInput" placeholder="输入ID或姓名查询文书">
+                    <button class="btn-gold" id="docSearchBtn">🔍 查询</button>
+                    <button id="docResetBtn">重置</button>
+                </div>
+                <div id="documentArchive"></div>
+                <div class="data-tools">
+                    <strong>数据管理：</strong>
+                    <button class="btn-gold" id="exportBtn">⬇️ 导出数据</button>
+                    <button id="importBtn">⬆️ 导入数据</button>
+                    <input type="file" id="importFile" accept=".json" style="display:none;">
+                    <button class="btn-red" id="clearDataBtn">🗑️ 清空所有数据</button>
+                </div>
+            </div>
+        </div>
+        <div class="bottom-nav" id="bottomNav">
+            <div class="nav-item active" data-page="page-pyramid"><i>🔺</i>等级</div>
+            <div class="nav-item" data-page="page-friends"><i>📇</i>花名册</div>
+            <div class="nav-item" data-page="page-court"><i>⚖️</i>裁决</div>
+            <div class="nav-item" data-page="page-review"><i>🔍</i>审核</div>
+            <div class="nav-item" data-page="page-registry"><i>📋</i>户籍</div>
+            <div class="nav-item" data-page="page-docs"><i>📄</i>文件</div>
+        </div>
+    </div>
+    <script>
+        (function() {
+            const STORAGE_KEY = 'pivot_court_system_final_v2';
+            const RANK_ORDER = ['I级甲等','I级乙等','II级甲等','II级乙等','III级甲等','III级乙等','III级丙等','IV级甲等','IV级乙等','IV级丙等','IV级丁等'];
+
+            function defaultData() {
+                return {
+                    friends: [],
+                    nextId: 1,
+                    pendingReviews: [],
+                    documents: [],
+                    docCounter: 9000,
+                    executionRecords: [],
+                    expelled: [],
+                    filteredDocs: null,
+                    docDetailView: null
+                };
+            }
+
+            let state = loadState();
+            function loadState() {
+                try {
+                    const saved = localStorage.getItem(STORAGE_KEY);
+                    if (saved) {
+                        const parsed = JSON.parse(saved);
+                        return { ...defaultData(), ...parsed };
+                    }
+                } catch (e) {
+                    console.warn('读取存储失败', e);
+                }
+                return defaultData();
+            }
+            function saveState() {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                } catch (e) {
+                    console.warn('保存失败', e);
+                }
+            }
+
+            let friends = state.friends;
+            let nextId = state.nextId;
+            let pendingReviews = state.pendingReviews;
+            let documents = state.documents;
+            let docCounter = state.docCounter;
+            let executionRecords = state.executionRecords;
+            let expelled = state.expelled;
+            let filteredDocs = state.filteredDocs;
+            let docDetailView = state.docDetailView;
+
+            function generateCaseNumber() {
+                docCounter++;
+                state.docCounter = docCounter;
+                const yy = new Date().getFullYear().toString().slice(2);
+                return `〔${yy}〕枢密字第${docCounter}号`;
+            }
+            function generateId() {
+                const id = nextId.toString().padStart(3, '0');
+                nextId++;
+                state.nextId = nextId;
+                return id;
+            }
+            function getFriendByIdOrName(query) { return friends.find(f => f.id === query || f.name === query); }
+            function getExpelledByIdOrName(query) { return expelled.find(f => f.id === query || f.name === query); }
+            function formatDate() { const d = new Date(); return `${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()}`; }
+            function saveAll() {
+                state.friends = friends;
+                state.nextId = nextId;
+                state.pendingReviews = pendingReviews;
+                state.documents = documents;
+                state.docCounter = docCounter;
+                state.executionRecords = executionRecords;
+                state.expelled = expelled;
+                state.filteredDocs = filteredDocs;
+                state.docDetailView = docDetailView;
+                saveState();
+            }
+            function updateAll() {
+                renderPyramid();
+                renderFriendListSimple();
+                renderRegistry();
+                renderReviews();
+                renderDocuments();
+                saveAll();
+            }
+
+            function renderPyramid() {
+                const levels = ['I级甲等', 'I级乙等', 'II级甲等', 'II级乙等', 'III级甲等'];
+                document.getElementById('pyramidContainer').innerHTML = levels.map(rank => {
+                    const members = friends.filter(f => f.rank === rank);
+                    return `<div class="pyramid-level"><span class="pyramid-rank">${rank}</span><span class="pyramid-names">${members.length ? members.map(m => `<span class="pyramid-name">${m.name}</span>`).join('') : '<span class="pyramid-name" style="opacity:0.5;">虚位</span>'}</span></div>`;
+                }).join('');
+            }
+            function renderFriendListSimple() {
+                document.getElementById('friendListSimple').innerHTML = friends.length ? friends.map(f => `<div class="friend-row"><span>${f.id} · ${f.name}</span> <span class="status-badge">${f.rank}</span></div>`).join('') : '<p class="small-note" style="padding:16px;">暂无户籍，请新建。</p>';
+            }
+            function renderRegistry() {
+                const tbody = document.getElementById('registryBody');
+                let html = '';
+                friends.forEach(f => { html += `<tr><td>${f.id}</td><td>${f.name}</td><td>${f.rank}</td><td><span class="status-badge">在籍</span></td></tr>`; });
+                const today = new Date();
+                expelled.filter(e => e.status === '滞留').forEach(e => {
+                    const diff = Math.floor((today - new Date(e.expelledDate)) / (1000*60*60*24));
+                    if (diff < 30) html += `<tr><td>${e.id}</td><td>${e.name}</td><td>${e.rank}</td><td><span class="status-badge" style="background:#fef3e2;color:#b45309;">滞留 ${30-diff}天</span></td></tr>`;
+                });
+                tbody.innerHTML = html || '<tr><td colspan="4" class="small-note" style="text-align:center;">暂无人员</td></tr>';
+            }
+            function renderReviews() {
+                const container = document.getElementById('reviewList');
+                if (!pendingReviews.length) { container.innerHTML = '<p class="small-note" style="padding:16px;">暂无待审核裁决</p>'; return; }
+                container.innerHTML = pendingReviews.map((r, i) => `<div class="review-row"><div><strong>${r.name} (${r.id})</strong> ${r.actionText} <span class="small-note">(${r.reason})</span></div><div><button class="btn-green" onclick="approve(${i})">✔通过</button> <button class="btn-red" onclick="reject(${i})">✘驳回</button></div></div>`).join('');
+            }
+            function createDocument(title, content, stamps = [], caseNumber = null) {
+                const caseNum = caseNumber || generateCaseNumber();
+                documents.push({ caseNumber: caseNum, title, content, stamps, date: formatDate() });
+                saveState();
+            }
+            function renderDocuments() {
+                const archive = document.getElementById('documentArchive');
+                if (docDetailView) {
+                    const doc = docDetailView;
+                    let stampsHtml = '';
+                    if (doc.stamps.includes('审核通过')) stampsHtml += '<div class="stamp-long">审核通过</div>';
+                    if (doc.stamps.includes('驳回')) stampsHtml += '<div class="stamp-long stamp-reject">驳 回</div>';
+                    if (doc.stamps.includes('开除友籍')) stampsHtml += '<div class="stamp-long" style="background:#5e1515;">开除友籍</div>';
+                    if (doc.stamps.includes('缓执行')) stampsHtml += '<div class="stamp-long" style="background:#2e5578;">缓执行</div>';
+                    if (doc.stamps.includes('撤销执行')) stampsHtml += '<div class="stamp-long stamp-cancel">撤销执行</div>';
+                    if (doc.stamps.includes('户籍专用章')) stampsHtml += '<div class="stamp-long stamp-green">户籍专用章</div>';
+                    archive.innerHTML = `<button class="doc-detail-back" onclick="closeDocDetail()">← 返回列表</button><div class="doc-sim">${stampsHtml}<div class="doc-red">★ 枢密院红头文件 ★</div><div class="doc-meta"><span>案号：${doc.caseNumber}</span><span>${doc.date}</span></div><div class="doc-body">${doc.content}</div></div>`;
+                    return;
+                }
+                let docsToShow = filteredDocs || documents;
+                if (!docsToShow.length) { archive.innerHTML = '<p class="small-note" style="padding:16px;">暂无红头文件</p>'; return; }
+                archive.innerHTML = docsToShow.slice().reverse().map((doc, idx) => {
+                    let defendant = doc.title.replace('裁决执行：','').replace('裁决驳回：','').replace('新建户籍：','');
+                    const idMatch = doc.content.match(/\(ID:([^)]+)\)/);
+                    const id = idMatch ? idMatch[1] : '—';
+                    return `<div class="doc-list-item" onclick="openDocDetail(${idx})"><span class="doc-list-title">${doc.caseNumber} ${id !== '—' ? '· '+id : ''}</span><span>${defendant}</span></div>`;
+                }).join('');
+            }
+            window.openDocDetail = function(index) { const list = filteredDocs || documents; if (list[index]) { docDetailView = list[index]; saveAll(); renderDocuments(); } };
+            window.closeDocDetail = function() { docDetailView = null; saveAll(); renderDocuments(); };
+
+            document.getElementById('docSearchBtn').addEventListener('click', () => {
+                const query = document.getElementById('docSearchInput').value.trim();
+                if (!query) { filteredDocs = null; docDetailView = null; updateAll(); return; }
+                filteredDocs = documents.filter(doc => doc.caseNumber.includes(query) || doc.content.includes(query) || doc.title.includes(query) || doc.content.includes('ID:'+query));
+                docDetailView = null; updateAll();
+            });
+            document.getElementById('docResetBtn').addEventListener('click', () => { document.getElementById('docSearchInput').value = ''; filteredDocs = null; docDetailView = null; updateAll(); });
+
+            document.getElementById('bottomNav').addEventListener('click', (e) => {
+                const item = e.target.closest('.nav-item');
+                if (!item) return;
+                document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+                item.classList.add('active');
+                document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+                document.getElementById(item.dataset.page).classList.add('active');
+                updateAll();
+            });
+
+            document.getElementById('addFriendBtn').addEventListener('click', () => {
+                const name = document.getElementById('newName').value.trim();
+                const rank = document.getElementById('newRank').value;
+                if (!name) return alert('请输入姓名');
+                if (getFriendByIdOrName(name)) return alert('该姓名已存在');
+                const id = generateId();
+                friends.push({ id, name, rank });
+                createDocument(`新建户籍：${name}`, `经审核，为 ${name}（ID:${id}）建立户籍，初始等级 ${rank}。`, ['户籍专用章']);
+                document.getElementById('newName').value = '';
+                updateAll();
+            });
+
+            let currentCourt = 'mid';
+            const courtPanelArea = document.getElementById('courtPanelArea');
+            function renderCourtPanel() {
+                if (currentCourt === 'mid') {
+                    courtPanelArea.innerHTML = `<div class="input-group"><input type="text" id="midName" placeholder="ID或姓名"><select id="midAction"><option value="有期降级">有期降级</option><option value="升一级">升一级</option></select><select id="midTargetRank"><option>降至 I级甲等</option><option>降至 I级乙等</option><option>降至 II级甲等</option><option>降至 II级乙等</option><option>降至 III级甲等</option><option>降至 III级乙等</option><option>降至 III级丙等</option><option>降至 IV级甲等</option><option>降至 IV级乙等</option><option>降至 IV级丙等</option><option>降至 IV级丁等</option></select><input type="number" id="midDays" value="5" min="1" style="width:60px;">天</div><textarea id="midReason" placeholder="裁决原因（必填）" rows="2" style="width:100%; margin:6px 0;"></textarea><button class="btn-gold" id="midSubmitBtn">提交中院审核</button>`;
+                    document.getElementById('midSubmitBtn').addEventListener('click', () => {
+                        const query = document.getElementById('midName').value.trim();
+                        const friend = getFriendByIdOrName(query);
+                        if (!friend) return alert('未找到该人员');
+                        const reason = document.getElementById('midReason').value.trim();
+                        if (!reason) return alert('必须填写裁决原因');
+                        const action = document.getElementById('midAction').value;
+                        const targetRank = document.getElementById('midTargetRank').value.replace('降至 ','');
+                        const days = parseInt(document.getElementById('midDays').value,10) || 0;
+                        const actionText = action === '有期降级' ? `有期降级至 ${targetRank} ${days}天` : '升一级';
+                        pendingReviews.push({ id: friend.id, name: friend.name, actionText, reason, court:'中院', action, targetRank, days, oldRank: friend.rank });
+                        updateAll();
+                    });
+                } else {
+                    courtPanelArea.innerHTML = `<div class="input-group"><input type="text" id="highName" placeholder="ID或姓名"><select id="highAction"><option value="缓执行">缓执行</option><option value="开除友籍">开除友籍</option><option value="撤销执行">撤销执行</option></select><input type="text" id="cancelCaseNumber" placeholder="原案号（撤销执行必填）" style="min-width:160px;"></div><textarea id="highReason" placeholder="裁决原因（必填）" rows="2" style="width:100%; margin:6px 0;"></textarea><button class="btn-red" id="highSubmitBtn">提交高院审核</button>`;
+                    document.getElementById('highSubmitBtn').addEventListener('click', () => {
+                        const query = document.getElementById('highName').value.trim();
+                        const friend = getFriendByIdOrName(query) || getExpelledByIdOrName(query);
+                        if (!friend) return alert('未找到该人员（可能已终身除籍）');
+                        const reason = document.getElementById('highReason').value.trim();
+                        if (!reason) return alert('必须填写裁决原因');
+                        const action = document.getElementById('highAction').value;
+                        let cancelCase = '';
+                        if (action === '撤销执行') { cancelCase = document.getElementById('cancelCaseNumber').value.trim(); if (!cancelCase) return alert('撤销执行必须填写原案号'); }
+                        pendingReviews.push({ id: friend.id, name: friend.name, actionText: action, reason, court:'高院', action, cancelCase });
+                        updateAll();
+                    });
+                }
+            }
+            document.getElementById('entryMid').addEventListener('click', () => { currentCourt='mid'; renderCourtPanel(); });
+            document.getElementById('entryHigh').addEventListener('click', () => { currentCourt='high'; renderCourtPanel(); });
+            renderCourtPanel();
+
+            window.approve = function(index) {
+                const r = pendingReviews[index];
+                if (!r) return;
+                let caseNumberForDoc = null;
+                const friend = friends.find(f => f.id === r.id || f.name === r.name);
+                if (r.action === '升一级' && friend) {
+                    const i = RANK_ORDER.indexOf(friend.rank);
+                    if (i > 0) { const oldRank = friend.rank; friend.rank = RANK_ORDER[i-1]; const rec = { caseNumber: generateCaseNumber(), personId: friend.id, oldRank, newRank: friend.rank, action:'升一级' }; executionRecords.push(rec); caseNumberForDoc = rec.caseNumber; }
+                } else if (r.action === '有期降级' && friend) {
+                    const oldRank = friend.rank; friend.rank = r.targetRank || 'III级甲等'; const rec = { caseNumber: generateCaseNumber(), personId: friend.id, oldRank, newRank: friend.rank, action:'有期降级' }; executionRecords.push(rec); caseNumberForDoc = rec.caseNumber;
+                } else if (r.action === '开除友籍') {
+                    if (friend) { const oldRank = friend.rank; friends = friends.filter(f => f.id !== r.id); const caseNum = generateCaseNumber(); expelled.push({ id: friend.id, name: friend.name, rank: oldRank, expelledDate: new Date().toISOString(), caseNumber: caseNum, status: '滞留' }); executionRecords.push({ caseNumber: caseNum, personId: friend.id, oldRank, newRank:'开除友籍', action:'开除友籍' }); caseNumberForDoc = caseNum; }
+                } else if (r.action === '撤销执行') {
+                    if (r.cancelCase) { const record = executionRecords.find(er => er.caseNumber === r.cancelCase); if (record) { const targetFriend = friends.find(f => f.id === record.personId); if (targetFriend) { targetFriend.rank = record.oldRank; } else { const expelledIdx = expelled.findIndex(e => e.id === record.personId && e.status === '滞留'); if (expelledIdx !== -1) { const restored = { ...expelled[expelledIdx], rank: record.oldRank }; friends.push(restored); expelled.splice(expelledIdx, 1); } } } }
+                }
+                let content = `被告人：${r.name}（ID:${r.id}）\n裁决原因：${r.reason}\n执行内容：${r.actionText}`;
+                if (r.cancelCase) content += `\n撤销原案号：${r.cancelCase}`;
+                createDocument(`裁决执行：${r.name}`, content, ['审核通过'], caseNumberForDoc);
+                pendingReviews.splice(index,1);
+                updateAll();
+            };
+            window.reject = function(index) {
+                const r = pendingReviews[index];
+                if (!r) return;
+                let content = `被告人：${r.name}（ID:${r.id}）\n裁决原因：${r.reason}\n驳回申请：${r.actionText}`;
+                if (r.cancelCase) content += `\n原案号：${r.cancelCase}`;
+                createDocument(`裁决驳回：${r.name}`, content, ['驳回']);
+                pendingReviews.splice(index,1);
+                updateAll();
+            };
+
+            // 导出数据
+            document.getElementById('exportBtn').addEventListener('click', () => {
+                try {
+                    const dataStr = JSON.stringify(state, null, 2);
+                    const blob = new Blob([dataStr], { type: 'application/json;charset=utf-8' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `枢密院数据_${new Date().toISOString().slice(0,10)}.json`;
+                    document.body.appendChild(a);
+                    a.click();
+                    setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 100);
+                } catch (e) { alert('导出失败：' + e.message); }
+            });
+
+            // 导入数据
+            document.getElementById('importBtn').addEventListener('click', () => { document.getElementById('importFile').click(); });
+            document.getElementById('importFile').addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    try {
+                        const imported = JSON.parse(ev.target.result);
+                        if (imported.friends && imported.documents && imported.docCounter !== undefined) {
+                            state = { ...defaultData(), ...imported };
+                            friends = state.friends; nextId = state.nextId; pendingReviews = state.pendingReviews;
+                            documents = state.documents; docCounter = state.docCounter; executionRecords = state.executionRecords;
+                            expelled = state.expelled; filteredDocs = null; docDetailView = null;
+                            saveState(); updateAll(); alert('导入成功！');
+                        } else { alert('文件格式不正确'); }
+                    } catch (err) { alert('导入失败：文件损坏或格式错误'); }
+                };
+                reader.readAsText(file);
+                e.target.value = '';
+            });
+
+            // 清空数据
+            document.getElementById('clearDataBtn').addEventListener('click', () => {
+                if (!confirm('⚠️ 警告：此操作将永久删除所有数据！\n确定要继续吗？')) return;
+                if (!confirm('⚠️ 第二次确认：所有朋友、文件、裁决记录都将清空。\n是否继续？')) return;
+                if (!confirm('🚨 最终确认：此操作不可撤销！\n真的要清空全部数据吗？')) return;
+                localStorage.removeItem(STORAGE_KEY);
+                state = defaultData();
+                friends = state.friends; nextId = state.nextId; pendingReviews = state.pendingReviews;
+                documents = state.documents; docCounter = state.docCounter; executionRecords = state.executionRecords;
+                expelled = state.expelled; filteredDocs = null; docDetailView = null;
+                saveState(); updateAll(); alert('✅ 所有数据已彻底清空。');
+            });
+
+            function processExpelledAuto() {
+                const today = new Date();
+                expelled.forEach(e => { if (e.status === '滞留') { const diff = Math.floor((today - new Date(e.expelledDate)) / (1000*60*60*24)); if (diff >= 30) e.status = '可申请终身除籍'; } });
+                saveState();
+            }
+
+            window.addEventListener('load', () => {
+                setTimeout(() => { document.getElementById('bootOverlay').classList.add('hidden'); processExpelledAuto(); updateAll(); }, 3000);
+            });
+            processExpelledAuto();
+            updateAll();
+        })();
+    </script>
+</body>
+</html>
